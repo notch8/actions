@@ -37,7 +37,7 @@ on:
         required: false
         type: string
       solr_version:
-        description: "Solr major version for the solr service; 9+ adds the compose override Solr 9 needs (Hyku docs/using-solr-9.md). Build the image with the same solr_version. Empty keeps the app's default"
+        description: "Solr major version for the solr service; 9+ adds the compose override Solr 9 needs (Hyku docs/using-solr-9.md). Build the image with the same solr_version (pulled as solr:<TAG>-<major>). Empty keeps the app's default"
         required: false
         type: string
         default: ""
@@ -159,8 +159,11 @@ jobs:
             echo "Loading $f";
             docker load -i "$f";
           done
+      - name: Set Solr major version
+        if: ${{ inputs.solr_version != '' }}
+        run: echo "SOLR_MAJOR=$(echo '${{ inputs.solr_version }}' | cut -d. -f1)" >> $GITHUB_ENV
       - name: Add Solr 9 compose override
-        if: ${{ inputs.solr_version != '' && inputs.solr_version >= 9 }}
+        if: ${{ inputs.solr_version != '' && env.SOLR_MAJOR >= 9 }}
         run: |
           cd ${{ inputs.subdir }}
           cat > docker-compose.override.yml <<'EOF'
@@ -177,7 +180,22 @@ jobs:
           [ -f "db/schema.rb" ] && chmod 777 db/schema.rb;
           [ -f "bin/checkout_all.sh" ] && ./bin/checkout_all.sh;
           docker compose pull --ignore-pull-failures;
+          if [ -n "${SOLR_MAJOR}" ] && [ "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}" != "true" ]; then
+            solr_img="${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/solr";
+            docker pull "${solr_img}:${{ env.TAG }}-${SOLR_MAJOR}";
+            docker tag "${solr_img}:${{ env.TAG }}-${SOLR_MAJOR}" "${solr_img}:${{ env.TAG }}";
+          fi;
           docker compose up -d
+      - name: Verify Solr version
+        if: ${{ inputs.solr_version != '' }}
+        run: |
+          cd ${{ inputs.subdir }}
+          actual=$(docker compose exec -T solr solr version | tr -d '\r' | tail -n1)
+          echo "Running Solr: $actual (expected major $SOLR_MAJOR)"
+          if [ "${actual%%.*}" != "$SOLR_MAJOR" ]; then
+            echo "::error::solr_version=${{ inputs.solr_version }} but the solr service runs $actual; check the app's Dockerfile honors ARG SOLR_VERSION"
+            exit 1
+          fi
       - name: Setup Solr
         if: ${{ inputs.solrTarget != '' }}
         shell: bash
