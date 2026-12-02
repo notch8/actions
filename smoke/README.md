@@ -45,6 +45,12 @@ NAMESPACE=hyku-staging SINCE=10m ./scripts/scan-logs.sh
 | `SMOKE_IGNORE_HTTPS_ERRORS` | all | `true` for staging sites with self-signed certificates |
 | `NAMESPACE`, `SELECTOR`, `SINCE` | scan-logs.sh | Where to read web pod logs, and how far back |
 
+## Watching a run
+
+Locally, `npx playwright test --headed` opens a real browser window, and `--ui` steps through each action.
+
+CI runs headless. A failing test keeps a screenshot and a trace in the `playwright-report` artifact; open the trace with `npx playwright show-trace <trace.zip>` or at https://trace.playwright.dev to replay each step with its DOM, network and console. To record every run, set `trace: 'on'` and `video: 'on'` in `playwright.config.js`.
+
 ## In CI
 
 `.github/workflows/smoke.yaml` runs this suite. A site's Deploy workflow calls it twice in the same run: `phase: before` ahead of its `deploy` job, which saves the page text, and `phase: after` once `deploy` finishes. The `after` run does the smoke checks, the 500 scan and the text diff. Results go to the job summary, and failures upload screenshots and traces.
