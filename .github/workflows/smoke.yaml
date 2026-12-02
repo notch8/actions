@@ -1,5 +1,5 @@
-# Post-deploy smoke checks for a Hyku site (see smoke/README.md). A caller
-# uses it twice around its deploy job, in the same run:
+# Post-deploy smoke checks for a Hyku site (see smoke/README.md). A site's
+# Deploy workflow calls it twice around its deploy job, in the same run:
 #
 #   smoke-before:
 #     uses: notch8/actions/.github/workflows/smoke.yaml@vX

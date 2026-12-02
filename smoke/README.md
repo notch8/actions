@@ -47,7 +47,7 @@ NAMESPACE=hyku-staging SINCE=10m ./scripts/scan-logs.sh
 
 ## In CI
 
-`.github/workflows/smoke.yaml` runs this suite. A caller runs it with `phase: before` alongside the build, which saves the page text, and with `phase: after` as a job after its `deploy` job in the same Build Test Lint run. The `after` run does the smoke checks, the 500 scan and the text diff. Results go to the job summary, and failures upload screenshots and traces.
+`.github/workflows/smoke.yaml` runs this suite. A site's Deploy workflow calls it twice in the same run: `phase: before` ahead of its `deploy` job, which saves the page text, and `phase: after` once `deploy` finishes. The `after` run does the smoke checks, the 500 scan and the text diff. Results go to the job summary, and failures upload screenshots and traces.
 
 Each site supplies its tenants (or a root URL to discover them), its web pod namespace, and optionally a fixed work page for the text diff. Pass `suite_ref` matching the tag the caller pins, so the suite and the workflow come from the same release.
 
