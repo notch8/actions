@@ -7,6 +7,7 @@
 // (comma-separated base URLs).
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
+import { contextOptions } from '../lib/tenants.mjs';
 
 const root = process.env.SMOKE_ROOT_URL;
 if (!root) {
@@ -16,7 +17,7 @@ if (!root) {
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ ignoreHTTPSErrors: process.env.SMOKE_IGNORE_HTTPS_ERRORS === 'true' });
+  const page = await browser.newPage(contextOptions());
   const response = await page.goto(root);
   if (!response || response.status() !== 200) {
     throw new Error(`${root} returned ${response ? response.status() : 'no response'}`);

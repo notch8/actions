@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { contextOptions } from './lib/tenants.mjs';
 
 // Read-only checks against a deployed site. Nothing here signs in or writes.
 export default defineConfig({
@@ -15,6 +16,6 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
-    ignoreHTTPSErrors: process.env.SMOKE_IGNORE_HTTPS_ERRORS === 'true',
+    ...contextOptions(),
   },
 });

@@ -1,5 +1,14 @@
 import fs from 'node:fs';
 
+// Browser options every script shares. Staging sites sit behind HTTP basic auth.
+export function contextOptions() {
+  const { SMOKE_HTTP_USERNAME: username, SMOKE_HTTP_PASSWORD: password } = process.env;
+  return {
+    ignoreHTTPSErrors: process.env.SMOKE_IGNORE_HTTPS_ERRORS === 'true',
+    ...(username ? { httpCredentials: { username, password: password || '' } } : {}),
+  };
+}
+
 // The tenants to check, as base URLs. SMOKE_TENANTS takes a comma-separated
 // list, or a path to the JSON file `npm run tenants` writes.
 export function tenants() {

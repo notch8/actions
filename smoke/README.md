@@ -42,6 +42,7 @@ NAMESPACE=hyku-staging SINCE=10m ./scripts/scan-logs.sh
 | `SMOKE_EXTRA_TENANTS` | `npm run tenants` | Tenants to add to the discovered ones, e.g. private ones |
 | `SMOKE_TEXT_PAGES` | snapshot | Comma-separated paths to snapshot (default: homepage and an empty search) |
 | `SMOKE_TEXT_WORK_PATH` | snapshot | A work page that exists on every tenant, added to the pages |
+| `SMOKE_HTTP_USERNAME`, `SMOKE_HTTP_PASSWORD` | all | HTTP basic auth, for staging sites behind it |
 | `SMOKE_IGNORE_HTTPS_ERRORS` | all | `true` for staging sites with self-signed certificates |
 | `NAMESPACE`, `SELECTOR`, `SINCE` | scan-logs.sh | Where to read web pod logs, and how far back |
 

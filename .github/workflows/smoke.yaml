@@ -70,6 +70,8 @@ jobs:
       SMOKE_ROOT_URL: ${{ inputs.root_url }}
       SMOKE_TEXT_PAGES: ${{ inputs.text_pages }}
       SMOKE_TEXT_WORK_PATH: ${{ inputs.text_work_path }}
+      SMOKE_HTTP_USERNAME: ${{ secrets.SMOKE_HTTP_USERNAME }}
+      SMOKE_HTTP_PASSWORD: ${{ secrets.SMOKE_HTTP_PASSWORD }}
     defaults:
       run:
         working-directory: smoke

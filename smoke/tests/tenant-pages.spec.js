@@ -7,13 +7,13 @@ for (const tenant of tenants()) {
   test.describe(tenant, () => {
     test('homepage', async ({ page }) => {
       const response = await page.goto(`${tenant}/`);
-      expect(response.status()).toBe(200);
+      expect(response.status(), `${tenant}/ returned ${response.status()}`).toBe(200);
       expect(await literalsInChrome(page)).toEqual([]);
     });
 
     test('catalog search', async ({ page }) => {
       const response = await page.goto(`${tenant}/catalog?q=&search_field=all_fields`);
-      expect(response.status()).toBe(200);
+      expect(response.status(), `${tenant}/catalog returned ${response.status()}`).toBe(200);
       await expect(page.locator('#documents, .no-results, #search-results').first()).toBeVisible();
       expect(await literalsInChrome(page)).toEqual([]);
     });
@@ -25,7 +25,7 @@ for (const tenant of tenants()) {
 
       const href = await link.getAttribute('href');
       const response = await page.goto(new URL(href, tenant).toString());
-      expect(response.status()).toBe(200);
+      expect(response.status(), `${href} returned ${response.status()}`).toBe(200);
       await expect(page.locator('h1, h2').first()).toBeVisible();
       expect(await literalsInChrome(page)).toEqual([]);
     });

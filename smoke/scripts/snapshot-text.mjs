@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { tenants } from '../lib/tenants.mjs';
+import { contextOptions, tenants } from '../lib/tenants.mjs';
 
 const outDir = process.argv[2];
 if (!outDir) {
@@ -30,7 +30,7 @@ const fileFor = (tenant, pagePath) => {
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 try {
-  const context = await browser.newContext({ ignoreHTTPSErrors: process.env.SMOKE_IGNORE_HTTPS_ERRORS === 'true' });
+  const context = await browser.newContext(contextOptions());
   for (const tenant of tenants()) {
     for (const pagePath of pages) {
       const page = await context.newPage();

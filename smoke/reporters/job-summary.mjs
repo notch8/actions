@@ -3,16 +3,18 @@ import fs from 'node:fs';
 
 export default class JobSummaryReporter {
   constructor() {
-    this.results = [];
+    this.byTest = new Map();
   }
 
+  // Called once per attempt; a retry overwrites the attempt before it.
   onTestEnd(test, result) {
-    const [, tenant] = test.titlePath();
-    this.results.push({ tenant, title: test.title, status: result.status, error: result.error?.message?.split('\n')[0] });
+    const error = result.error?.message?.replace(/\u001b\[[0-9;]*m/g, '').split('\n')[0];
+    this.byTest.set(test.id, { tenant: test.parent.title, title: test.title, status: result.status, error });
   }
 
   onEnd(result) {
     if (!process.env.GITHUB_STEP_SUMMARY) return;
+    this.results = [...this.byTest.values()].sort((a, b) => a.tenant.localeCompare(b.tenant));
 
     const icon = { passed: '✅', failed: '❌', timedOut: '❌', skipped: '⏭️', interrupted: '⚠️' };
     const rows = this.results.map(({ tenant, title, status, error }) => `| ${tenant} | ${title} | ${icon[status] || status} ${error ? error.replace(/\|/g, '\\|') : ''} |`);
