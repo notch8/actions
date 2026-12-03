@@ -36,6 +36,11 @@ on:
         required: false
         type: string
         default: ""
+      solr_version:
+        description: "Solr major version to build the solr component with (passed as --build-arg SOLR_VERSION); empty keeps the Dockerfile default. The solr image is tagged <TAG>-<major> / latest-<major> so it never overwrites the default-version tags."
+        required: false
+        type: string
+        default: ""
 
   workflow_call:
     inputs:
@@ -67,6 +72,10 @@ on:
         required: false
         type: string
         default: "hyku-"
+      solr_version:
+        required: false
+        type: string
+        default: ""
 
 env:
   REGISTRY: ghcr.io
@@ -101,6 +110,13 @@ jobs:
           image_name: ${{ inputs.image_name }}
           token: ${{ secrets.CHECKOUT_TOKEN || secrets.GITHUB_TOKEN }}
           subdir: ${{ inputs.subdir }}
+      - name: Set image tag suffix
+        run: |
+          suffix=""
+          if [ "${{ matrix.component }}" = "solr" ] && [ -n "${{ inputs.solr_version }}" ]; then
+            suffix="-$(echo '${{ inputs.solr_version }}' | cut -d. -f1)"
+          fi
+          echo "IMG_SUFFIX=$suffix" >> $GITHUB_ENV
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Login to GitHub Container Registry
@@ -131,8 +147,8 @@ jobs:
           images: |
             name=${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${{ matrix.component }}
           tags: |
-            type=raw,value=${{ env.TAG }}-${{ env.PLATFORM_TAG }}
-            type=raw,value=latest-${{ env.PLATFORM_TAG }},enable={{is_default_branch}}
+            type=raw,value=${{ env.TAG }}${{ env.IMG_SUFFIX }}-${{ env.PLATFORM_TAG }}
+            type=raw,value=latest${{ env.IMG_SUFFIX }}-${{ env.PLATFORM_TAG }},enable={{is_default_branch}}
       - name: Build and push ${{ matrix.component }} on ${{ matrix.os }}
         uses: docker/build-push-action@v7
         with:
@@ -142,6 +158,7 @@ jobs:
           cache-from: |
             type=registry,ref=${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${{ matrix.component }}:latest
           cache-to: type=inline
+          build-args: ${{ matrix.component == 'solr' && inputs.solr_version != '' && format('SOLR_VERSION={0}', inputs.solr_version) || '' }}
           # Fork PRs get a read-only GITHUB_TOKEN and cannot write org packages,
           # so only push on same-repo events. Fork PRs still build (validating
           # the Dockerfile); instead of pushing they load the image locally so
@@ -157,7 +174,7 @@ jobs:
       - name: Export image tarball for fork PRs
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && matrix.os == 'ubuntu-latest' }}
         run: |
-          src="${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${{ matrix.component }}:${{ env.TAG }}-${{ env.PLATFORM_TAG }}"
+          src="${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${{ matrix.component }}:${{ env.TAG }}${{ env.IMG_SUFFIX }}-${{ env.PLATFORM_TAG }}"
           # Retag to the platform-less tag the multiarch manifest would have
           # created (docker-compose references `:${TAG}`), which the push job
           # is skipped for on fork PRs.
@@ -203,11 +220,15 @@ jobs:
             if [ "$os" = "ubuntu-latest" ]; then platforms+=("amd64"); else platforms+=("arm64"); fi
           done
           for component in $(echo '${{ inputs.components }}' | jq -r '.[]'); do
+            suffix=""
+            if [ "$component" = "solr" ] && [ -n "${{ inputs.solr_version }}" ]; then
+              suffix="-$(echo '${{ inputs.solr_version }}' | cut -d. -f1)"
+            fi
             srcs=()
             for p in "${platforms[@]}"; do
-              srcs+=("${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:${{ env.TAG }}-${p}")
+              srcs+=("${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:${{ env.TAG }}${suffix}-${p}")
             done
-            docker buildx imagetools create -t "${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:${{ env.TAG }}" "${srcs[@]}"
+            docker buildx imagetools create -t "${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:${{ env.TAG }}${suffix}" "${srcs[@]}"
           done
       - name: Create multiarch latest manifests (default branch only)
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -217,9 +238,13 @@ jobs:
             if [ "$os" = "ubuntu-latest" ]; then platforms+=("amd64"); else platforms+=("arm64"); fi
           done
           for component in $(echo '${{ inputs.components }}' | jq -r '.[]'); do
+            suffix=""
+            if [ "$component" = "solr" ] && [ -n "${{ inputs.solr_version }}" ]; then
+              suffix="-$(echo '${{ inputs.solr_version }}' | cut -d. -f1)"
+            fi
             srcs=()
             for p in "${platforms[@]}"; do
-              srcs+=("${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:latest-${p}")
+              srcs+=("${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:latest${suffix}-${p}")
             done
-            docker buildx imagetools create -t "${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:latest" "${srcs[@]}"
+            docker buildx imagetools create -t "${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/${component}:latest${suffix}" "${srcs[@]}"
           done
