@@ -3,7 +3,7 @@ import fs from 'node:fs';
 // Browser options every script shares. Staging sites sit behind HTTP basic auth;
 // Cloudflare challenges the runner unless a skip rule matches a header it sends.
 export function contextOptions() {
-  const { SMOKE_HTTP_USERNAME: username, SMOKE_HTTP_PASSWORD: password, SMOKE_EXTRA_HEADERS: headers } = process.env;
+  const { HYKU_BASIC_AUTH_USER: username, HYKU_BASIC_AUTH_PASSWORD: password, SMOKE_EXTRA_HEADERS: headers } = process.env;
   return {
     ignoreHTTPSErrors: process.env.SMOKE_IGNORE_HTTPS_ERRORS === 'true',
     ...(username ? { httpCredentials: { username, password: password || '' } } : {}),
