@@ -60,6 +60,8 @@ CI runs headless. A failing test keeps a screenshot and a trace in the `playwrig
 
 Each site supplies its tenants (or a root URL to discover them), its web pod namespace, and optionally a fixed work page for the text diff. Pass `suite_ref` matching the tag the caller pins, so the suite and the workflow come from the same release.
 
+The workflow takes its secrets through `secrets: inherit`, which GitHub only allows within the notch8 org. A repo in another org (samvera/hyku) instead adds a job with its own `environment:` that runs `uses: notch8/actions/smoke@vX` and passes the secrets as the action's inputs (see `action.yml`).
+
 ## Not yet
 
 Phase 2 (sign in as a QA admin, Works > New, a Bulkrax import, cleanup) and phase 3 (gating promotions) are out of scope for this draft.
