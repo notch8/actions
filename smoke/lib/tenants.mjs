@@ -1,7 +1,5 @@
 import fs from 'node:fs';
 
-const certsDir = new URL('../certs/', import.meta.url);
-
 // Browser options every script shares. Staging sites sit behind HTTP basic auth;
 // Cloudflare challenges the runner unless it presents the smoke client cert.
 export function contextOptions() {
@@ -15,15 +13,14 @@ export function contextOptions() {
   };
 }
 
-// certs/<zone>.pem is the zone's smoke cert (notch8-ops terraform/cloudflare/mtls.tf); it covers subdomains, not the apex.
+// SMOKE_MTLS_PEM is the zone's smoke client cert plus its key (notch8-ops terraform/cloudflare/mtls.tf); hosts without mTLS never ask for it.
 function clientCertificates() {
-  const key = process.env.SMOKE_MTLS_KEY;
-  if (!key) return [];
-  const zones = fs.readdirSync(certsDir).filter((file) => file.endsWith('.pem')).map((file) => file.slice(0, -4));
-  return origins().flatMap((origin) => {
-    const zone = zones.find((name) => new URL(origin).hostname.endsWith(`.${name}`));
-    return zone ? [{ origin, cert: fs.readFileSync(new URL(`${zone}.pem`, certsDir)), key: Buffer.from(key) }] : [];
-  });
+  const pem = process.env.SMOKE_MTLS_PEM;
+  if (!pem) return [];
+  const cert = pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)?.[0];
+  const key = pem.match(/-----BEGIN ((?:EC |RSA )?PRIVATE KEY)-----[\s\S]+?-----END \1-----/)?.[0];
+  if (!cert || !key) throw new Error('SMOKE_MTLS_PEM needs a CERTIFICATE block and a PRIVATE KEY block.');
+  return origins().map((origin) => ({ origin, cert: Buffer.from(cert), key: Buffer.from(key) }));
 }
 
 function origins() {

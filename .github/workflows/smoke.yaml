@@ -73,7 +73,7 @@ jobs:
       HYKU_BASIC_AUTH_USER: ${{ secrets.HYKU_BASIC_AUTH_USER }}
       HYKU_BASIC_AUTH_PASSWORD: ${{ secrets.HYKU_BASIC_AUTH_PASSWORD }}
       SMOKE_EXTRA_HEADERS: ${{ secrets.SMOKE_EXTRA_HEADERS }}
-      SMOKE_MTLS_KEY: ${{ secrets.SMOKE_MTLS_KEY }}
+      SMOKE_MTLS_PEM: ${{ secrets.SMOKE_MTLS_PEM }}
     defaults:
       run:
         working-directory: smoke
