@@ -43,7 +43,8 @@ NAMESPACE=hyku-staging SINCE=10m ./scripts/scan-logs.sh
 | `SMOKE_TEXT_PAGES` | snapshot | Comma-separated paths to snapshot (default: homepage and an empty search) |
 | `SMOKE_TEXT_WORK_PATH` | snapshot | A work page that exists on every tenant, added to the pages |
 | `HYKU_BASIC_AUTH_USER`, `HYKU_BASIC_AUTH_PASSWORD` | all | HTTP basic auth, for staging sites behind it; same names as the Hyku app setting |
-| `SMOKE_EXTRA_HEADERS` | all | JSON object of headers to send, e.g. `{"X-Smoke-Token":"..."}` for a Cloudflare skip rule |
+| `SMOKE_EXTRA_HEADERS` | all | JSON object of extra headers to send with every request, e.g. `{"X-Example":"..."}` |
+| `SMOKE_MTLS_PEM` | all | The zone's Cloudflare smoke client cert (`smoke_client_certificates` output in notch8-ops `terraform/cloudflare`) followed by its key (`op://notch8-platform/cloudflare-smoke-mtls-key`), pasted as is, not base64 |
 | `SMOKE_IGNORE_HTTPS_ERRORS` | all | `true` for staging sites with self-signed certificates |
 | `NAMESPACE`, `SELECTOR`, `SINCE` | scan-logs.sh | Where to read web pod logs, and how far back |
 
