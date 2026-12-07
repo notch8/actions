@@ -69,7 +69,7 @@ jobs:
     environment: ${{ inputs.environment }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: notch8/actions
           ref: ${{ inputs.suite_ref }}
