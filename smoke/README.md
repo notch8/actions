@@ -43,7 +43,8 @@ NAMESPACE=hyku-staging SINCE=10m ./scripts/scan-logs.sh
 | `SMOKE_TEXT_PAGES` | snapshot | Comma-separated paths to snapshot (default: homepage and an empty search) |
 | `SMOKE_TEXT_WORK_PATH` | snapshot | A work page that exists on every tenant, added to the pages |
 | `HYKU_BASIC_AUTH_USER`, `HYKU_BASIC_AUTH_PASSWORD` | all | HTTP basic auth, for staging sites behind it; same names as the Hyku app setting |
-| `SMOKE_EXTRA_HEADERS` | all | JSON object of headers to send, e.g. `{"X-Smoke-Token":"..."}` for a Cloudflare skip rule |
+| `SMOKE_EXTRA_HEADERS` | all | JSON object of extra headers to send with every request, e.g. `{"X-Example":"..."}` |
+| `SMOKE_MTLS_PEM` | all | The zone's Cloudflare smoke client cert (`smoke_client_certificates` output in notch8-ops `terraform/cloudflare`) followed by its key (`op://notch8-platform/cloudflare-smoke-mtls-key`), pasted as is, not base64 |
 | `SMOKE_IGNORE_HTTPS_ERRORS` | all | `true` for staging sites with self-signed certificates |
 | `NAMESPACE`, `SELECTOR`, `SINCE` | scan-logs.sh | Where to read web pod logs, and how far back |
 
@@ -58,6 +59,8 @@ CI runs headless. A failing test keeps a screenshot and a trace in the `playwrig
 `.github/workflows/smoke.yaml` runs this suite. A site's Deploy workflow calls it twice in the same run: `phase: before` ahead of its `deploy` job, which saves the page text, and `phase: after` once `deploy` finishes. The `after` run does the smoke checks, the 500 scan and the text diff. Results go to the job summary, and failures upload screenshots and traces.
 
 Each site supplies its tenants (or a root URL to discover them), its web pod namespace, and optionally a fixed work page for the text diff. Pass `suite_ref` matching the tag the caller pins, so the suite and the workflow come from the same release.
+
+The workflow takes its secrets through `secrets: inherit`, which GitHub only allows within the notch8 org. A repo in another org (samvera/hyku) instead adds a job with its own `environment:` that runs `uses: notch8/actions/smoke@vX` and passes the secrets as the action's inputs (see `action.yml`).
 
 ## Not yet
 

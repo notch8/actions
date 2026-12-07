@@ -3,6 +3,7 @@
 #
 #   smoke-before:
 #     uses: notch8/actions/.github/workflows/smoke.yaml@vX
+#     secrets: inherit
 #     with: { phase: before, environment: staging, tenants: "https://a.example.org,https://b.example.org" }
 #   deploy:
 #     needs: [build, smoke-before]
@@ -12,6 +13,8 @@
 #     uses: notch8/actions/.github/workflows/smoke.yaml@vX
 #     secrets: inherit
 #     with: { phase: after, environment: staging, tenants: "https://a.example.org,https://b.example.org", namespace: hyku-staging }
+#
+# secrets: inherit only works within the notch8 org; other orgs call smoke/action.yml from their own job.
 name: "Smoke"
 on:
   workflow_call:
@@ -65,71 +68,23 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     timeout-minutes: 20
-    env:
-      SMOKE_TENANTS: ${{ inputs.tenants }}
-      SMOKE_ROOT_URL: ${{ inputs.root_url }}
-      SMOKE_TEXT_PAGES: ${{ inputs.text_pages }}
-      SMOKE_TEXT_WORK_PATH: ${{ inputs.text_work_path }}
-      HYKU_BASIC_AUTH_USER: ${{ secrets.HYKU_BASIC_AUTH_USER }}
-      HYKU_BASIC_AUTH_PASSWORD: ${{ secrets.HYKU_BASIC_AUTH_PASSWORD }}
-      SMOKE_EXTRA_HEADERS: ${{ secrets.SMOKE_EXTRA_HEADERS }}
-    defaults:
-      run:
-        working-directory: smoke
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: notch8/actions
           ref: ${{ inputs.suite_ref }}
           sparse-checkout: smoke
-      - uses: actions/setup-node@v4
+          path: .notch8-actions
+      - uses: ./.notch8-actions/smoke
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: smoke/package-lock.json
-      - run: npm ci && npx playwright install --with-deps chromium
-
-      - name: Discover tenants
-        if: ${{ inputs.tenants == '' }}
-        run: npm run tenants && echo "SMOKE_TENANTS=tenants.json" >> "$GITHUB_ENV"
-
-      - name: Save page text before the deploy
-        if: ${{ inputs.phase == 'before' }}
-        run: npm run snapshot -- snapshots/before
-      - if: ${{ inputs.phase == 'before' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-text-before
-          path: smoke/snapshots/before
-
-      - name: Smoke checks
-        if: ${{ inputs.phase == 'after' }}
-        run: npx playwright test
-
-      - name: Scan web pod logs for 500s
-        if: ${{ always() && inputs.phase == 'after' && inputs.namespace != '' }}
-        env:
-          NAMESPACE: ${{ inputs.namespace }}
-          SINCE: ${{ inputs.log_window }}
-          KUBECONFIG_FILE: ${{ secrets.KUBECONFIG_FILE }}
-        run: |
-          echo "$KUBECONFIG_FILE" | base64 -d > "$RUNNER_TEMP/kubeconfig"
-          KUBECONFIG="$RUNNER_TEMP/kubeconfig" ./scripts/scan-logs.sh
-
-      - name: Diff page text against before the deploy
-        if: ${{ always() && inputs.phase == 'after' }}
-        continue-on-error: true
-        run: |
-          gh run download "$GITHUB_RUN_ID" --name smoke-text-before --dir snapshots/before || echo "No before snapshot in this run"
-          npm run snapshot -- snapshots/after
-          npm run diff -- snapshots/before snapshots/after
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - if: ${{ failure() && inputs.phase == 'after' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: |
-            smoke/playwright-report
-            smoke/test-results
+          phase: ${{ inputs.phase }}
+          tenants: ${{ inputs.tenants }}
+          root_url: ${{ inputs.root_url }}
+          namespace: ${{ inputs.namespace }}
+          log_window: ${{ inputs.log_window }}
+          text_pages: ${{ inputs.text_pages }}
+          text_work_path: ${{ inputs.text_work_path }}
+          mtls_pem: ${{ secrets.SMOKE_MTLS_PEM }}
+          basic_auth_user: ${{ secrets.HYKU_BASIC_AUTH_USER }}
+          basic_auth_password: ${{ secrets.HYKU_BASIC_AUTH_PASSWORD }}
+          kubeconfig: ${{ secrets.KUBECONFIG_FILE }}
