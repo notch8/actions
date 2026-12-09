@@ -91,6 +91,8 @@ jobs:
       HELM_EXTRA_ARGS: >
         --values ops/${{ inputs.environment }}-deploy.yaml
       HELM_RELEASE_NAME: ${{ github.event.repository.name }}-${{ inputs.environment }}
+      HYKU_BASIC_AUTH_PASSWORD: ${{ secrets.HYKU_BASIC_AUTH_PASSWORD }}
+      HYKU_BASIC_AUTH_USER: ${{ secrets.HYKU_BASIC_AUTH_USER }}
       HYKU_USER_DEFAULT_PASSWORD: ${{ secrets.HYKU_USER_DEFAULT_PASSWORD }}
       IA_PASSWORD: ${{ secrets.IA_PASSWORD }}
       INITIAL_ADMIN_EMAIL: ${{ secrets.INITIAL_ADMIN_EMAIL }}
