@@ -20,7 +20,7 @@ for (const tenant of tenants()) {
 
     test('a work page', async ({ page }) => {
       await page.goto(`${tenant}/catalog?q=&search_field=all_fields`);
-      const link = page.locator('#documents a[href*="/concern/"]').first();
+      const link = page.locator('#documents a[href*="/concern/"], #search-results a[href*="/concern/"]').first();
       test.skip(await link.count() === 0, 'this tenant has no public works');
 
       const href = await link.getAttribute('href');
