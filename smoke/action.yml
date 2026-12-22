@@ -48,6 +48,11 @@ runs:
       with:
         node-version: 24
 
+    # upload-artifact rejects the "/./" a locally checked out action has in its path.
+    - id: suite
+      shell: bash
+      run: echo "dir=$(realpath "$GITHUB_ACTION_PATH")" >> "$GITHUB_OUTPUT"
+
     - name: Install the suite
       shell: bash
       working-directory: ${{ github.action_path }}
@@ -80,7 +85,7 @@ runs:
       uses: actions/upload-artifact@v6
       with:
         name: smoke-text-before
-        path: ${{ github.action_path }}/snapshots/before
+        path: ${{ steps.suite.outputs.dir }}/snapshots/before
 
     - name: Smoke checks
       if: ${{ inputs.phase == 'after' }}
@@ -131,5 +136,5 @@ runs:
       with:
         name: playwright-report
         path: |
-          ${{ github.action_path }}/playwright-report
-          ${{ github.action_path }}/test-results
+          ${{ steps.suite.outputs.dir }}/playwright-report
+          ${{ steps.suite.outputs.dir }}/test-results
