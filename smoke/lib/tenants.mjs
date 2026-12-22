@@ -3,11 +3,14 @@ import fs from 'node:fs';
 // Browser options every script shares. Staging sites sit behind HTTP basic auth;
 // Cloudflare challenges the runner unless it presents the smoke client cert.
 export function contextOptions() {
-  const { HYKU_BASIC_AUTH_USER: username, HYKU_BASIC_AUTH_PASSWORD: password, SMOKE_EXTRA_HEADERS: headers } = process.env;
+  const { SMOKE_EXTRA_HEADERS: headers } = process.env;
+  // Hyku's own defaults (ApplicationController); only sent to a site that asks for a login.
+  const username = process.env.HYKU_BASIC_AUTH_USER || 'samvera';
+  const password = process.env.HYKU_BASIC_AUTH_PASSWORD || 'hyku';
   const certificates = clientCertificates();
   return {
     ignoreHTTPSErrors: process.env.SMOKE_IGNORE_HTTPS_ERRORS === 'true',
-    ...(username ? { httpCredentials: { username, password: password || '' } } : {}),
+    httpCredentials: { username, password },
     ...(headers ? { extraHTTPHeaders: JSON.parse(headers) } : {}),
     ...(certificates.length ? { clientCertificates: certificates } : {}),
   };

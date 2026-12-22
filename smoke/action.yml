@@ -10,8 +10,11 @@ inputs:
   root_url:
     description: "Admin host whose global index lists the public tenants"
     default: ""
+  environment:
+    description: "Environment being deployed, for the default namespace"
+    default: ""
   namespace:
-    description: "Kubernetes namespace of the web pods, for the 500 scan; empty to skip it"
+    description: "Kubernetes namespace of the web pods, for the 500 scan; defaults to <repo>-<environment>"
     default: ""
   log_window:
     description: "How far back the 500 scan reads (kubectl --since)"
@@ -26,13 +29,13 @@ inputs:
     description: "SMOKE_MTLS_PEM: Cloudflare smoke client cert followed by its key"
     default: ""
   basic_auth_user:
-    description: "HTTP basic auth user, for staging sites behind it"
+    description: "HTTP basic auth user, for sites behind it; defaults to Hyku's own default"
     default: ""
   basic_auth_password:
-    description: "HTTP basic auth password"
+    description: "HTTP basic auth password; defaults to Hyku's own default"
     default: ""
   kubeconfig:
-    description: "Base64 kubeconfig for the 500 scan (KUBECONFIG_FILE)"
+    description: "Base64 kubeconfig for the 500 scan (KUBECONFIG_FILE); empty to skip it"
     default: ""
   github_token:
     description: "Token for downloading the before snapshot"
@@ -91,14 +94,17 @@ runs:
       run: npx playwright test
 
     - name: Scan web pod logs for 500s
-      if: ${{ always() && inputs.phase == 'after' && inputs.namespace != '' }}
+      if: ${{ always() && inputs.phase == 'after' && inputs.kubeconfig != '' }}
       shell: bash
       working-directory: ${{ github.action_path }}
       env:
+        ENVIRONMENT: ${{ inputs.environment }}
         NAMESPACE: ${{ inputs.namespace }}
         SINCE: ${{ inputs.log_window }}
         KUBECONFIG_FILE: ${{ inputs.kubeconfig }}
       run: |
+        repo="${GITHUB_REPOSITORY##*/}"
+        export NAMESPACE="${NAMESPACE:-${repo//_/-}-$ENVIRONMENT}"
         echo "$KUBECONFIG_FILE" | base64 -d > "$RUNNER_TEMP/kubeconfig"
         KUBECONFIG="$RUNNER_TEMP/kubeconfig" ./scripts/scan-logs.sh
 
