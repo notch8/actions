@@ -2,19 +2,21 @@
 # Deploy workflow calls it twice around its deploy job, in the same run:
 #
 #   smoke-before:
-#     uses: notch8/actions/.github/workflows/smoke.yaml@vX
+#     uses: notch8/actions/.github/workflows/smoke.yaml@<commit> # vX
 #     secrets: inherit
 #     with: { phase: before, environment: staging, tenants: "https://a.example.org,https://b.example.org" }
 #   deploy:
-#     needs: [build, smoke-before]
+#     needs: smoke-before
+#     if: ${{ !cancelled() }}
 #     ...
 #   smoke:
 #     needs: deploy
-#     uses: notch8/actions/.github/workflows/smoke.yaml@vX
+#     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+#     uses: notch8/actions/.github/workflows/smoke.yaml@<commit> # vX
 #     secrets: inherit
-#     with: { phase: after, environment: staging, tenants: "https://a.example.org,https://b.example.org", namespace: hyku-staging }
+#     with: { phase: after, environment: staging, tenants: "https://a.example.org,https://b.example.org" }
 #
-# secrets: inherit only works within the notch8 org; other orgs call smoke/action.yml from their own job.
+# secrets: inherit only works within the notch8 org; other orgs pass the secrets below by name.
 name: "Smoke"
 on:
   workflow_call:
@@ -24,7 +26,7 @@ on:
         required: true
         type: string
       environment:
-        description: "GitHub environment holding the kubeconfig secret"
+        description: "Environment being deployed. Its GitHub environment supplies the secrets, except production (see the job)"
         required: true
         type: string
       tenants:
@@ -38,7 +40,7 @@ on:
         type: string
         default: ""
       namespace:
-        description: "Kubernetes namespace of the web pods, for the 500 scan; empty to skip it"
+        description: "Kubernetes namespace of the web pods, for the 500 scan; defaults to <repo>-<environment>"
         required: false
         type: string
         default: ""
@@ -57,22 +59,41 @@ on:
         required: false
         type: string
         default: ""
-      suite_ref:
-        description: "Ref of notch8/actions to take the smoke/ suite from; match the tag the caller uses"
+    secrets:
+      SMOKE_MTLS_PEM:
+        description: "Cloudflare smoke client cert followed by its key; a repository secret for production"
         required: false
-        type: string
-        default: "main"
+      HYKU_BASIC_AUTH_USER:
+        description: "Only for a site that overrides Hyku's default login"
+        required: false
+      HYKU_BASIC_AUTH_PASSWORD:
+        description: "Only for a site that overrides Hyku's default login"
+        required: false
+      KUBECONFIG_FILE:
+        description: "Base64 kubeconfig for the 500 scan, skipped without it"
+        required: false
 
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
+    # None on production, whose reviewers would have to approve each smoke job. Its kubeconfig stays out of reach, so no 500 scan.
+    environment: ${{ inputs.environment != 'production' && inputs.environment || '' }}
     timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
     steps:
+      # An empty ref would check out main instead of the commit the caller pinned.
+      - name: Require this workflow's commit
+        env:
+          SUITE_SHA: ${{ job.workflow_sha }}
+        run: |
+          [ -n "$SUITE_SHA" ] || { echo "::error::job.workflow_sha is empty"; exit 1; }
+          echo "Smoke suite at $SUITE_SHA"
       - uses: actions/checkout@v6
         with:
           repository: notch8/actions
-          ref: ${{ inputs.suite_ref }}
+          ref: ${{ job.workflow_sha }}
           sparse-checkout: smoke
           path: .notch8-actions
       - uses: ./.notch8-actions/smoke
@@ -80,6 +101,7 @@ jobs:
           phase: ${{ inputs.phase }}
           tenants: ${{ inputs.tenants }}
           root_url: ${{ inputs.root_url }}
+          environment: ${{ inputs.environment }}
           namespace: ${{ inputs.namespace }}
           log_window: ${{ inputs.log_window }}
           text_pages: ${{ inputs.text_pages }}
