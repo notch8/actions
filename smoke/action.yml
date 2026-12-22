@@ -56,7 +56,7 @@ runs:
     - name: Install the suite
       shell: bash
       working-directory: ${{ github.action_path }}
-      run: npm ci && npx playwright install --with-deps chromium
+      run: npm ci && npx playwright install chromium
 
     - name: Discover tenants
       if: ${{ inputs.tenants == '' }}
